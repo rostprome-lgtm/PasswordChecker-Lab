@@ -1,0 +1,24 @@
+# Результати збирання
+password_checker
+a.out
+*.exe
+*.o
+*.obj
+*.dSYM/
+build/
+Debug/
+Release/
+x64/
+
+# Службові файли середовищ розробки
+.vscode/
+.vs/
+*.user
+*.suo
+*.ilk
+*.pdb
+
+# Тимчасові файли
+*.tmp
+*.log
+.DS_Store
