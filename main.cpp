@@ -5,6 +5,7 @@
 // Межі правил перевірки
 const std::size_t MIN_LENGTH = 6;     // мінімальна довжина пароля
 const std::size_t MAX_LENGTH = 128;   // максимальна довжина пароля
+const std::size_t MAX_REPEAT = 2;     // скільки однакових символів поспіль дозволено
 
 struct Report
 {
@@ -57,6 +58,19 @@ bool isSpecial(char32_t c)
     return !isUpper(c) && !isLower(c) && !isDigit(c) && c != ' ' && c != '\t';
 }
 
+// Чи є MAX_REPEAT + 1 однакових символів поспіль
+bool hasRepeats(const std::vector<char32_t>& chars)
+{
+    std::size_t run = 1;
+    for (std::size_t i = 1; i < chars.size(); ++i)
+    {
+        run = (chars[i] == chars[i - 1]) ? run + 1 : 1;
+        if (run > MAX_REPEAT)
+            return true;
+    }
+    return false;
+}
+
 bool isBlank(const std::string& text)
 {
     for (char c : text)
@@ -90,6 +104,8 @@ Report evaluatePassword(const std::string& password)
         report.problems.push_back("немає малих літер");
     if (!special)
         report.problems.push_back("немає спеціальних символів");
+    if (hasRepeats(chars))
+        report.problems.push_back("є повтори (" + std::to_string(MAX_REPEAT + 1) + " і більше однакових символів поспіль)");
 
     return report;
 }
