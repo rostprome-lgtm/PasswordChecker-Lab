@@ -51,6 +51,12 @@ bool isDigit(char32_t c)
     return c >= '0' && c <= '9';
 }
 
+// Спеціальний символ: не літера, не цифра і не пробіл
+bool isSpecial(char32_t c)
+{
+    return !isUpper(c) && !isLower(c) && !isDigit(c) && c != ' ' && c != '\t';
+}
+
 bool isBlank(const std::string& text)
 {
     for (char c : text)
@@ -65,12 +71,13 @@ Report evaluatePassword(const std::string& password)
     Report report;
     std::vector<char32_t> chars = decodeUtf8(password);
 
-    bool upper = false, lower = false, digit = false;
+    bool upper = false, lower = false, digit = false, special = false;
     for (char32_t c : chars)
     {
         if (isUpper(c)) upper = true;
         else if (isLower(c)) lower = true;
         else if (isDigit(c)) digit = true;
+        else if (isSpecial(c)) special = true;
     }
 
     if (chars.size() < MIN_LENGTH)
@@ -81,6 +88,8 @@ Report evaluatePassword(const std::string& password)
         report.problems.push_back("немає великих літер");
     if (!lower)
         report.problems.push_back("немає малих літер");
+    if (!special)
+        report.problems.push_back("немає спеціальних символів");
 
     return report;
 }
