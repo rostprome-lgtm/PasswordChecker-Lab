@@ -71,14 +71,6 @@ bool hasRepeats(const std::vector<char32_t>& chars)
     return false;
 }
 
-bool isBlank(const std::string& text)
-{
-    for (char c : text)
-        if (c != ' ' && c != '\t' && c != '\r' && c != '\n')
-            return false;
-    return true;
-}
-
 // Основна функція: оцінює пароль, без жодного вводу-виводу
 Report evaluatePassword(const std::string& password)
 {
@@ -107,7 +99,22 @@ Report evaluatePassword(const std::string& password)
     if (hasRepeats(chars))
         report.problems.push_back("є повтори (" + std::to_string(MAX_REPEAT + 1) + " і більше однакових символів поспіль)");
 
+    if (report.problems.empty())
+        report.level = "сильний";
+    else if (report.problems.size() <= 2)
+        report.level = "середній";
+    else
+        report.level = "слабкий";
+
     return report;
+}
+
+bool isBlank(const std::string& text)
+{
+    for (char c : text)
+        if (c != ' ' && c != '\t' && c != '\r' && c != '\n')
+            return false;
+    return true;
 }
 
 int main()
@@ -134,11 +141,11 @@ int main()
     Report report = evaluatePassword(password);
     if (report.problems.empty())
     {
-        std::cout << "Усі правила виконано." << std::endl;
+        std::cout << "Результат: сильний: усі правила виконано" << std::endl;
     }
     else
     {
-        std::cout << "Порушено правила: ";
+        std::cout << "Результат: " << report.level << ": ";
         for (std::size_t i = 0; i < report.problems.size(); ++i)
         {
             if (i > 0) std::cout << ", ";
