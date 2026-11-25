@@ -34,6 +34,23 @@ std::vector<char32_t> decodeUtf8(const std::string& text)
     return result;
 }
 
+bool isUpper(char32_t c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 0x410 && c <= 0x42F) ||
+           c == 0x401 || c == 0x404 || c == 0x406 || c == 0x407 || c == 0x490;
+}
+
+bool isLower(char32_t c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 0x430 && c <= 0x44F) ||
+           c == 0x451 || c == 0x454 || c == 0x456 || c == 0x457 || c == 0x491;
+}
+
+bool isDigit(char32_t c)
+{
+    return c >= '0' && c <= '9';
+}
+
 bool isBlank(const std::string& text)
 {
     for (char c : text)
@@ -48,8 +65,22 @@ Report evaluatePassword(const std::string& password)
     Report report;
     std::vector<char32_t> chars = decodeUtf8(password);
 
+    bool upper = false, lower = false, digit = false;
+    for (char32_t c : chars)
+    {
+        if (isUpper(c)) upper = true;
+        else if (isLower(c)) lower = true;
+        else if (isDigit(c)) digit = true;
+    }
+
     if (chars.size() < MIN_LENGTH)
         report.problems.push_back("занадто короткий (менше " + std::to_string(MIN_LENGTH) + " символів)");
+    if (!digit)
+        report.problems.push_back("немає цифр");
+    if (!upper)
+        report.problems.push_back("немає великих літер");
+    if (!lower)
+        report.problems.push_back("немає малих літер");
 
     return report;
 }
