@@ -72,13 +72,27 @@ bool hasRepeats(const std::vector<char32_t>& chars)
     return false;
 }
 
-// Робить усі великі латинські літери малими (щоб регістр не враховувався)
-std::string toLower(std::string text)
+// Робить велику літеру малою (латиниця та українська абетка)
+char32_t toLowerChar(char32_t c)
 {
-    for (std::size_t i = 0; i < text.size(); ++i)
-        if (text[i] >= 'A' && text[i] <= 'Z')
-            text[i] = text[i] - 'A' + 'a';
-    return text;
+    if (c >= 'A' && c <= 'Z') return c + 32;       // A–Z
+    if (c >= 0x410 && c <= 0x42F) return c + 32;   // А–Я
+    if (c == 0x404 || c == 0x406 || c == 0x407) return c + 80; // Є, І, Ї
+    if (c == 0x490) return c + 1;                  // Ґ
+    return c;
+}
+
+// Чи однакові два рядки, якщо не зважати на регістр літер
+bool sameIgnoringCase(const std::string& a, const std::string& b)
+{
+    std::vector<char32_t> x = decodeUtf8(a);
+    std::vector<char32_t> y = decodeUtf8(b);
+    if (x.size() != y.size())
+        return false;
+    for (std::size_t i = 0; i < x.size(); ++i)
+        if (toLowerChar(x[i]) != toLowerChar(y[i]))
+            return false;
+    return true;
 }
 
 // Чи входить пароль до переліку найпоширеніших.
@@ -91,7 +105,7 @@ bool isCommonPassword(const std::string& password)
     {
         if (!line.empty() && line.back() == '\r')
             line.pop_back();                     // прибираємо символ кінця рядка Windows
-        if (toLower(line) == toLower(password))
+        if (sameIgnoringCase(line, password))
             return true;
     }
     return false;
