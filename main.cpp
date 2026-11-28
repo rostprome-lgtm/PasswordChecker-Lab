@@ -141,8 +141,12 @@ Report evaluatePassword(const std::string& password)
         report.problems.push_back("немає спеціальних символів");
     if (hasRepeats(chars))
         report.problems.push_back("є повтори (" + std::to_string(MAX_REPEAT + 1) + " і більше однакових символів поспіль)");
+    if (isCommonPassword(password))
+        report.problems.push_back("входить до переліку найпоширеніших паролів");
 
-    if (report.problems.empty())
+    if (isCommonPassword(password))
+        report.level = "слабкий";
+    else if (report.problems.empty())
         report.level = "сильний";
     else if (report.problems.size() <= 2)
         report.level = "середній";
