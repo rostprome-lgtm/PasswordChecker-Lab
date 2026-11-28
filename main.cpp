@@ -1,3 +1,4 @@
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -68,6 +69,48 @@ bool hasRepeats(const std::vector<char32_t>& chars)
         if (run > MAX_REPEAT)
             return true;
     }
+    return false;
+}
+
+// Перетворює символи на малі літери (латиниця та кирилиця)
+std::vector<char32_t> toLowerCase(std::vector<char32_t> chars)
+{
+    for (char32_t& c : chars)
+    {
+        if (c >= 'A' && c <= 'Z') c += 32;
+        else if (c >= 0x410 && c <= 0x42F) c += 0x20;
+        else if (c == 0x401 || c == 0x404 || c == 0x406 || c == 0x407) c += 0x50;
+        else if (c == 0x490) c += 1;
+    }
+    return chars;
+}
+
+const std::string COMMON_FILE = "common_passwords.txt"; // файл має лежати поруч із програмою
+
+// Читає перелік найпоширеніших паролів з файлу (по одному в рядку)
+std::vector<std::vector<char32_t>> loadCommonPasswords(const std::string& fileName)
+{
+    std::vector<std::vector<char32_t>> list;
+    std::ifstream file(fileName);
+    std::string line;
+    while (std::getline(file, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (!line.empty())
+            list.push_back(toLowerCase(decodeUtf8(line)));
+    }
+    return list;
+}
+
+// Чи входить пароль до переліку найпоширеніших (регістр не важливий)
+bool isCommonPassword(const std::string& password)
+{
+    static const std::vector<std::vector<char32_t>> list = loadCommonPasswords(COMMON_FILE);
+    std::vector<char32_t> lowered = toLowerCase(decodeUtf8(password));
+    for (const auto& item : list)
+        if (item == lowered)
+            return true;
     return false;
 }
 
