@@ -10,7 +10,6 @@ const std::size_t MAX_REPEAT = 2;     // скільки однакових си�
 struct Report
 {
     std::vector<std::string> problems; // які правила порушено
-    std::string level;                 // слабкий / середній / сильний
     int score = 0;                     // оцінка від 0 до 100
     std::string breakdown;             // з чого склалася оцінка
 };
@@ -101,13 +100,6 @@ Report evaluatePassword(const std::string& password)
     if (hasRepeats(chars))
         report.problems.push_back("є повтори (" + std::to_string(MAX_REPEAT + 1) + " і більше однакових символів поспіль)");
 
-    if (report.problems.empty())
-        report.level = "сильний";
-    else if (report.problems.size() <= 2)
-        report.level = "середній";
-    else
-        report.level = "слабкий";
-
     // Оцінка від 0 до 100: кожне правило додає свої бали
     int lengthPoints = 0;
     if (chars.size() >= 12) lengthPoints = 30;
@@ -160,13 +152,15 @@ int main()
     }
 
     Report report = evaluatePassword(password);
+    std::cout << "Оцінка: " << report.score << "/100" << std::endl;
+    std::cout << "Склад оцінки: " << report.breakdown << std::endl;
     if (report.problems.empty())
     {
-        std::cout << "Результат: сильний: усі правила виконано" << std::endl;
+        std::cout << "Порушених правил немає." << std::endl;
     }
     else
     {
-        std::cout << "Результат: " << report.level << ": ";
+        std::cout << "Порушено правила: ";
         for (std::size_t i = 0; i < report.problems.size(); ++i)
         {
             if (i > 0) std::cout << ", ";
