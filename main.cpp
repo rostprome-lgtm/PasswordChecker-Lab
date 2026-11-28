@@ -1,3 +1,4 @@
+#include <fstream>  // для читання переліку паролів із файлу
 #include <iostream>
 #include <string>
 #include <vector>
@@ -71,6 +72,45 @@ bool hasRepeats(const std::vector<char32_t>& chars)
     return false;
 }
 
+// Робить велику літеру малою (латиниця та українська абетка)
+char32_t toLowerChar(char32_t c)
+{
+    if (c >= 'A' && c <= 'Z') return c + 32;       // A–Z
+    if (c >= 0x410 && c <= 0x42F) return c + 32;   // А–Я
+    if (c == 0x404 || c == 0x406 || c == 0x407) return c + 80; // Є, І, Ї
+    if (c == 0x490) return c + 1;                  // Ґ
+    return c;
+}
+
+// Чи однакові два рядки, якщо не зважати на регістр літер
+bool sameIgnoringCase(const std::string& a, const std::string& b)
+{
+    std::vector<char32_t> x = decodeUtf8(a);
+    std::vector<char32_t> y = decodeUtf8(b);
+    if (x.size() != y.size())
+        return false;
+    for (std::size_t i = 0; i < x.size(); ++i)
+        if (toLowerChar(x[i]) != toLowerChar(y[i]))
+            return false;
+    return true;
+}
+
+// Чи входить пароль до переліку найпоширеніших.
+// Перелік лежить у файлі common_passwords.txt поруч із програмою, по одному паролю в рядку.
+bool isCommonPassword(const std::string& password)
+{
+    std::ifstream file("common_passwords.txt"); // відкриваємо файл для читання
+    std::string line;
+    while (std::getline(file, line))            // читаємо файл рядок за рядком
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();                     // прибираємо символ кінця рядка Windows
+        if (sameIgnoringCase(line, password))
+            return true;
+    }
+    return false;
+}
+
 // Основна функція: оцінює пароль, без жодного вводу-виводу
 Report evaluatePassword(const std::string& password)
 {
@@ -98,8 +138,13 @@ Report evaluatePassword(const std::string& password)
         report.problems.push_back("немає спеціальних символів");
     if (hasRepeats(chars))
         report.problems.push_back("є повтори (" + std::to_string(MAX_REPEAT + 1) + " і більше однакових символів поспіль)");
+    bool common = isCommonPassword(password);
+    if (common)
+        report.problems.push_back("входить до переліку найпоширеніших паролів");
 
-    if (report.problems.empty())
+    if (common)
+        report.level = "слабкий"; // пароль із переліку завжди слабкий
+    else if (report.problems.empty())
         report.level = "сильний";
     else if (report.problems.size() <= 2)
         report.level = "середній";
