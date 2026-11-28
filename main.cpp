@@ -11,6 +11,8 @@ struct Report
 {
     std::vector<std::string> problems; // які правила порушено
     std::string level;                 // слабкий / середній / сильний
+    int score = 0;                     // оцінка від 0 до 100
+    std::string breakdown;             // з чого склалася оцінка
 };
 
 // Розкладає UTF-8 рядок на символи (кирилиця займає 2 байти)
@@ -105,6 +107,25 @@ Report evaluatePassword(const std::string& password)
         report.level = "середній";
     else
         report.level = "слабкий";
+
+    // Оцінка від 0 до 100: кожне правило додає свої бали
+    int lengthPoints = 0;
+    if (chars.size() >= 12) lengthPoints = 30;
+    else if (chars.size() >= 8) lengthPoints = 20;
+    else if (chars.size() >= MIN_LENGTH) lengthPoints = 10;
+    int digitPoints = digit ? 15 : 0;
+    int upperPoints = upper ? 15 : 0;
+    int lowerPoints = lower ? 15 : 0;
+    int specialPoints = special ? 15 : 0;
+    int repeatPoints = hasRepeats(chars) ? 0 : 10;
+
+    report.score = lengthPoints + digitPoints + upperPoints + lowerPoints + specialPoints + repeatPoints;
+    report.breakdown = "довжина +" + std::to_string(lengthPoints) +
+                       ", цифри +" + std::to_string(digitPoints) +
+                       ", великі літери +" + std::to_string(upperPoints) +
+                       ", малі літери +" + std::to_string(lowerPoints) +
+                       ", спеціальні символи +" + std::to_string(specialPoints) +
+                       ", повтори +" + std::to_string(repeatPoints);
 
     return report;
 }
