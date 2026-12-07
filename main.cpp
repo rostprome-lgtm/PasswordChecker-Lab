@@ -195,6 +195,14 @@ std::vector<std::string> process(const std::string& password)
         out.push_back("Помилка: пароль довший за " + std::to_string(MAX_LENGTH) + " символів.");
         return out;
     }
+    // Пробіл на краю пароля майже завжди випадковий (скопійовано разом із паролем)
+    // і його легко не помітити, тому такий ввід відхиляється з поясненням.
+    const char first = password.front(), last = password.back();
+    if (first == ' ' || first == '\t' || last == ' ' || last == '\t')
+    {
+        out.push_back("Помилка: пароль не може починатися або закінчуватися пробілом.");
+        return out;
+    }
 
     Report report = evaluatePassword(password);
     out.push_back("Оцінка: " + std::to_string(report.score) + "/100");
