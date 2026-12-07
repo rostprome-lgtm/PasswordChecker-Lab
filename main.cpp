@@ -104,9 +104,12 @@ bool sameIgnoringCase(const std::string& a, const std::string& b)
 
 // Чи входить пароль до переліку найпоширеніших.
 // Перелік лежить у файлі common_passwords.txt поруч із програмою, по одному паролю в рядку.
+bool commonListMissing = false; // true, якщо файл переліку не вдалося відкрити
+
 bool isCommonPassword(const std::string& password)
 {
     std::ifstream file("common_passwords.txt"); // відкриваємо файл для читання
+    commonListMissing = !file.is_open();
     std::string line;
     while (std::getline(file, line))            // читаємо файл рядок за рядком
     {
@@ -231,6 +234,8 @@ std::vector<std::string> process(const std::string& password)
     }
     if (hasSequence(password))
         out.push_back("Попередження: пароль містить передбачувану послідовність на зразок «123» або «qwe».");
+    if (commonListMissing)
+        out.push_back("Попередження: файл common_passwords.txt не знайдено поруч із програмою, перевірку за переліком найпоширеніших паролів пропущено.");
     return out;
 }
 
