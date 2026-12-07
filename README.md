@@ -32,10 +32,13 @@
 ## Збирання
 
 ```
-clang++ -std=c++17 main.cpp -o password_checker
+gcc -std=c99 -DUNICORN_STATIC -c third_party/unicorn/properties.c third_party/unicorn/unidata.c
+g++ -std=c++17 main.cpp properties.o unidata.o -o password_checker
 ```
 
-У Visual Studio — створити консольний проєкт C++ і додати `main.cpp`.
+Перший рядок збирає сторонню складову Unicorn (класифікація символів Юнікоду), другий — саму програму.
+
+У Visual Studio — створити консольний проєкт C++, додати `main.cpp`, `third_party/unicorn/properties.c` і `third_party/unicorn/unidata.c`, у властивостях проєкту додати визначення препроцесора `UNICORN_STATIC`.
 
 ## Запуск
 
