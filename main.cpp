@@ -3,6 +3,14 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h> // налаштування консолі Windows на UTF-8
+#endif
+
 #define UNICORN_STATIC
 extern "C" {
 #include "third_party/unicorn/unicorn.h" // стороння складова Unicorn, ліцензія GPL-3.0
@@ -284,21 +292,69 @@ int runTests()
     return static_cast<int>(cases.size()) - passed;
 }
 
+#ifdef _WIN32
+// Чи підключено стандартний ввід до вікна консолі (а не до файлу чи каналу)
+bool stdinIsConsole()
+{
+    DWORD mode;
+    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode) != 0;
+}
+#endif
+
+// Читає рядок вводу в UTF-8. У консолі Windows кирилиця читається через ReadConsoleW,
+// бо звичайне читання байтів у консолі повертає її неправильно.
+std::string readLine()
+{
+    std::string text;
+#ifdef _WIN32
+    if (stdinIsConsole())
+    {
+        wchar_t buf[1024];
+        DWORD read = 0;
+        std::wstring w;
+        while (ReadConsoleW(GetStdHandle(STD_INPUT_HANDLE), buf, 1024, &read, nullptr) && read > 0)
+        {
+            w.append(buf, read);
+            if (w.back() == L'\n') break;
+        }
+        while (!w.empty() && (w.back() == L'\n' || w.back() == L'\r'))
+            w.pop_back();
+        int n = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+        text.resize(n);
+        WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), &text[0], n, nullptr, nullptr);
+        return text;
+    }
+#endif
+    std::getline(std::cin, text);
+    if (!text.empty() && text.back() == '\r')
+        text.pop_back();
+    return text;
+}
+
 int main(int argc, char* argv[])
 {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8); // українські літери у вікні консолі Windows
+#endif
     if (argc > 1 && std::string(argv[1]) == "--test")
         return runTests();
 
     std::cout << "Перевірка надійності пароля" << std::endl;
     std::cout << "Введіть пароль: ";
 
-    std::string password;
-    std::getline(std::cin, password);
-    if (!password.empty() && password.back() == '\r')
-        password.pop_back();
+    std::string password = readLine();
 
     std::vector<std::string> lines = process(password);
     for (const std::string& line : lines)
         std::cout << line << std::endl;
+
+#ifdef _WIN32
+    // Якщо програму запущено подвійним клацанням, вікно не повинно закритися одразу
+    if (stdinIsConsole())
+    {
+        std::cout << std::endl << "Натисніть Enter, щоб вийти..." << std::flush;
+        readLine();
+    }
+#endif
     return lines[0].rfind("Помилка", 0) == 0 ? 1 : 0;
 }
