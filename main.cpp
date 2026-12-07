@@ -3,6 +3,11 @@
 #include <string>
 #include <vector>
 
+#define UNICORN_STATIC
+extern "C" {
+#include "third_party/unicorn/unicorn.h" // стороння складова Unicorn, ліцензія GPL-3.0
+}
+
 // Межі правил перевірки
 const std::size_t MIN_LENGTH = 6;     // мінімальна довжина пароля
 const std::size_t MAX_LENGTH = 128;   // максимальна довжина пароля
@@ -37,27 +42,40 @@ std::vector<char32_t> decodeUtf8(const std::string& text)
     return result;
 }
 
+// Класифікація символів виконується сторонньою складовою Unicorn (GPL-3.0):
+// функція uni_gc повертає категорію символу Юнікоду (General_Category).
+// Деталі - у файлі АТРИБУЦІЯ.md.
 bool isUpper(char32_t c)
 {
-    return (c >= 'A' && c <= 'Z') || (c >= 0x410 && c <= 0x42F) ||
-           c == 0x401 || c == 0x404 || c == 0x406 || c == 0x407 || c == 0x490;
+    return uni_gc(c) == UNI_UPPERCASE_LETTER;
 }
 
 bool isLower(char32_t c)
 {
-    return (c >= 'a' && c <= 'z') || (c >= 0x430 && c <= 0x44F) ||
-           c == 0x451 || c == 0x454 || c == 0x456 || c == 0x457 || c == 0x491;
+    return uni_gc(c) == UNI_LOWERCASE_LETTER;
 }
 
 bool isDigit(char32_t c)
 {
-    return c >= '0' && c <= '9';
+    return uni_gc(c) == UNI_DECIMAL_NUMBER;
 }
 
-// Спеціальний символ: не літера, не цифра і не пробіл
+// Спеціальний символ: розділовий знак (категорії P*) або символ (категорії S*).
+// Літери інших абеток (é, ö) спеціальними символами більше не вважаються.
 bool isSpecial(char32_t c)
 {
-    return !isUpper(c) && !isLower(c) && !isDigit(c) && c != ' ' && c != '\t';
+    switch (uni_gc(c))
+    {
+    case UNI_CONNECTOR_PUNCTUATION: case UNI_DASH_PUNCTUATION:
+    case UNI_OPEN_PUNCTUATION:      case UNI_CLOSE_PUNCTUATION:
+    case UNI_INITIAL_PUNCTUATION:   case UNI_FINAL_PUNCTUATION:
+    case UNI_OTHER_PUNCTUATION:
+    case UNI_MATH_SYMBOL:     case UNI_CURRENCY_SYMBOL:
+    case UNI_MODIFIER_SYMBOL: case UNI_OTHER_SYMBOL:
+        return true;
+    default:
+        return false;
+    }
 }
 
 // Чи є MAX_REPEAT + 1 однакових символів поспіль

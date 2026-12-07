@@ -1,0 +1,11 @@
+{
+    "version": "1.0",
+    "endian": "native",
+    "hasStandardAllocators": true,
+    "characterStorage": "uint32_t",
+    "optimizeFor": "size",
+    "stackBufferSize": 32,
+    "algorithms": {},
+    "characterProperties": [ "General_Category" ],
+    "encodingForms": [ "UTF-8" ]
+}
