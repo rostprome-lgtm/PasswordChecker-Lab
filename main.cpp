@@ -180,6 +180,44 @@ bool isBlank(const std::string& text)
     return true;
 }
 
+// Обробляє введений пароль і повертає рядки відповіді програми.
+// Нічого не виводить у консоль, тому її можна перевіряти автоматично.
+std::vector<std::string> process(const std::string& password)
+{
+    std::vector<std::string> out;
+    if (isBlank(password))
+    {
+        out.push_back("Помилка: пароль не може бути порожнім.");
+        return out;
+    }
+    if (decodeUtf8(password).size() > MAX_LENGTH)
+    {
+        out.push_back("Помилка: пароль довший за " + std::to_string(MAX_LENGTH) + " символів.");
+        return out;
+    }
+
+    Report report = evaluatePassword(password);
+    out.push_back("Оцінка: " + std::to_string(report.score) + "/100");
+    out.push_back("Склад оцінки: " + report.breakdown);
+    if (report.problems.empty())
+    {
+        out.push_back("Порушених правил немає.");
+    }
+    else
+    {
+        std::string line = "Порушено правила: ";
+        for (std::size_t i = 0; i < report.problems.size(); ++i)
+        {
+            if (i > 0) line += ", ";
+            line += report.problems[i];
+        }
+        out.push_back(line);
+    }
+    if (hasSequence(password))
+        out.push_back("Попередження: пароль містить передбачувану послідовність на зразок «123» або «qwe».");
+    return out;
+}
+
 int main()
 {
     std::cout << "Перевірка надійності пароля" << std::endl;
@@ -190,35 +228,8 @@ int main()
     if (!password.empty() && password.back() == '\r')
         password.pop_back();
 
-    if (isBlank(password))
-    {
-        std::cout << "Помилка: пароль не може бути порожнім." << std::endl;
-        return 1;
-    }
-    if (decodeUtf8(password).size() > MAX_LENGTH)
-    {
-        std::cout << "Помилка: пароль довший за " << MAX_LENGTH << " символів." << std::endl;
-        return 1;
-    }
-
-    Report report = evaluatePassword(password);
-    std::cout << "Оцінка: " << report.score << "/100" << std::endl;
-    std::cout << "Склад оцінки: " << report.breakdown << std::endl;
-    if (report.problems.empty())
-    {
-        std::cout << "Порушених правил немає." << std::endl;
-    }
-    else
-    {
-        std::cout << "Порушено правила: ";
-        for (std::size_t i = 0; i < report.problems.size(); ++i)
-        {
-            if (i > 0) std::cout << ", ";
-            std::cout << report.problems[i];
-        }
-        std::cout << std::endl;
-    }
-    if (hasSequence(password))
-        std::cout << "Попередження: пароль містить передбачувану послідовність на зразок «123» або «qwe»." << std::endl;
-    return 0;
+    std::vector<std::string> lines = process(password);
+    for (const std::string& line : lines)
+        std::cout << line << std::endl;
+    return lines[0].rfind("Помилка", 0) == 0 ? 1 : 0;
 }
