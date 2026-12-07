@@ -7,6 +7,7 @@
 extern "C" {
 #include "third_party/unicorn/unicorn.h" // стороння складова Unicorn, ліцензія GPL-3.0
 }
+#include "sequence.h" // пошук послідовностей на зразок «123» і «qwe» (згенеровано мовною моделлю)
 
 // Межі правил перевірки
 const std::size_t MIN_LENGTH = 6;     // мінімальна довжина пароля
@@ -238,5 +239,7 @@ int main()
         }
         std::cout << std::endl;
     }
+    if (hasSequence(password))
+        std::cout << "Попередження: пароль містить передбачувану послідовність на зразок «123» або «qwe»." << std::endl;
     return 0;
 }
