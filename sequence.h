@@ -1,31 +1,51 @@
 #pragma once
-// Фрагмент згенеровано мовною моделлю (Claude), вставлено без змін.
-// Запит і відповідь дослівно: llm/запит-і-відповідь.md
+// Фрагмент згенеровано мовною моделлю (Claude), запит і відповідь дослівно: llm/запит-і-відповідь.md
+// Виправлено після перевірки на граничних значеннях (tests/sequence_check.cpp):
+//  1) рядок розглядається посимвольно (UTF-8), а не побайтно, тому кирилиця «абв» тепер знаходиться;
+//  2) послідовністю вважаються лише символи, що йдуть підряд в одному з рядів нижче
+//     (абетка, цифри, ряд клавіатури), а не будь-які сусідні коди таблиці,
+//     тому «/01» і «!"#» більше не вважаються послідовностями.
 #include <string>
-#include <cctype>
+#include <vector>
+#include "utf8.h"
+
+// Мала літера для латиниці й української абетки (інші символи без змін)
+inline char32_t sequenceToLower(char32_t c)
+{
+    if (c >= U'A' && c <= U'Z') return c + 32;
+    if (c >= U'А' && c <= U'Я') return c + 32;
+    if (c == U'Є' || c == U'І' || c == U'Ї') return c + 80;
+    if (c == U'Ґ') return c + 1;
+    return c;
+}
 
 // Перевіряє, чи містить рядок послідовність із трьох символів поспіль,
-// що йдуть за алфавітом/цифрами (abc, 123) або сусідніми клавішами (qwe).
+// що йдуть за абеткою/цифрами (abc, 123, абв) або сусідніми клавішами (qwe, йцу),
+// у прямому чи зворотному порядку.
 bool hasSequence(const std::string& s)
 {
-    const std::string rows[] = { "qwertyuiop", "asdfghjkl", "zxcvbnm" };
+    static const std::u32string rows[] = {
+        U"abcdefghijklmnopqrstuvwxyz",
+        U"абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+        U"0123456789",
+        U"qwertyuiop", U"asdfghjkl", U"zxcvbnm",
+        U"йцукенгшщзхї", U"фівапролджє", U"ячсмитьбю",
+    };
 
-    for (size_t i = 0; i + 2 < s.size(); ++i)
+    std::vector<char32_t> chars = decodeUtf8(s);
+    for (std::size_t i = 0; i + 2 < chars.size(); ++i)
     {
-        char a = std::tolower(s[i]);
-        char b = std::tolower(s[i + 1]);
-        char c = std::tolower(s[i + 2]);
+        char32_t a = sequenceToLower(chars[i]);
+        char32_t b = sequenceToLower(chars[i + 1]);
+        char32_t c = sequenceToLower(chars[i + 2]);
 
-        // зростаюча або спадна послідовність кодів: abc, 123, cba, 321
-        if ((b == a + 1 && c == b + 1) || (b == a - 1 && c == b - 1))
-            return true;
-
-        // сусідні клавіші в одному ряду клавіатури
-        for (const std::string& row : rows)
+        for (const std::u32string& row : rows)
         {
-            size_t pos = row.find(a);
-            if (pos != std::string::npos && pos + 2 < row.size() &&
-                row[pos + 1] == b && row[pos + 2] == c)
+            std::size_t pos = row.find(b); // середній символ має бути в ряду
+            if (pos == std::u32string::npos || pos == 0 || pos + 1 >= row.size())
+                continue;
+            if ((row[pos - 1] == a && row[pos + 1] == c) ||   // зростаюча: abc, 123
+                (row[pos + 1] == a && row[pos - 1] == c))     // спадна: cba, 321
                 return true;
         }
     }
